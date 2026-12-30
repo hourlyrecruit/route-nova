@@ -1,0 +1,31 @@
+# Local secrets and environment files
+infra/.env
+.env
+*.env.local
+
+# JWT and TLS keys
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+
+# Maven build output
+target/
+*/target/
+**/target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker volumes (if mounted locally)
+postgres_data/
+redis_data/
+kafka_data/
+minio_data/

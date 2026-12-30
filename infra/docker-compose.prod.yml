@@ -1,0 +1,38 @@
+# Production overrides for Route Nova.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+  redis:
+    ports: !reset []
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+
+  kafka:
+    ports: !reset []
+
+  minio:
+    ports: !reset []
+
+  user-service:
+    ports: !reset []
+    environment:
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+    deploy:
+      replicas: 2
+
+  api-gateway:
+    ports:
+      - "80:8080"
+    deploy:
+      replicas: 2

@@ -1,0 +1,257 @@
+services:
+  user-service:
+    build:
+      context: ..
+      dockerfile: services/user-service/Dockerfile
+    container_name: routenova-user-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      USER_DB_URL: jdbc:postgresql://postgres:5432/user_db
+      USER_DB_USER: user_svc
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?USER_DB_PASSWORD is required}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: services/api-gateway/Dockerfile
+    container_name: routenova-api-gateway
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      USER_SERVICE_HOST: user-service
+      USER_SERVICE_PORT: 8081
+      USER_SERVICE_JWKS_URI: http://user-service:8081/api/v1/.well-known/jwks.json
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    ports:
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      user-service:
+        condition: service_healthy
+    networks:
+      - routenova-net
+
+  search-service:
+    build:
+      context: ..
+      dockerfile: services/search-service/Dockerfile
+    container_name: routenova-search-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SEARCH_DB_URL: jdbc:postgresql://postgres:5432/search_db
+      SEARCH_DB_USER: search_svc
+      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:?SEARCH_DB_PASSWORD is required}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  operator-service:
+    build:
+      context: ..
+      dockerfile: services/operator-service/Dockerfile
+    container_name: routenova-operator-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      OPERATOR_DB_URL: jdbc:postgresql://postgres:5432/operator_db
+      OPERATOR_DB_USER: operator_svc
+      OPERATOR_DB_PASSWORD: ${OPERATOR_DB_PASSWORD:?OPERATOR_DB_PASSWORD is required}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  seat-service:
+    build:
+      context: ..
+      dockerfile: services/seat-service/Dockerfile
+    container_name: routenova-seat-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SEAT_DB_URL: jdbc:postgresql://postgres:5432/seat_db
+      SEAT_DB_USER: seat_svc
+      SEAT_DB_PASSWORD: ${SEAT_DB_PASSWORD:?SEAT_DB_PASSWORD is required}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  booking-service:
+    build:
+      context: ..
+      dockerfile: services/booking-service/Dockerfile
+    container_name: routenova-booking-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BOOKING_DB_URL: jdbc:postgresql://postgres:5432/booking_db
+      BOOKING_DB_USER: booking_svc
+      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:?BOOKING_DB_PASSWORD is required}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  payment-service:
+    build:
+      context: ..
+      dockerfile: services/payment-service/Dockerfile
+    container_name: routenova-payment-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PAYMENT_DB_URL: jdbc:postgresql://postgres:5432/payment_db
+      PAYMENT_DB_USER: payment_svc
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?PAYMENT_DB_PASSWORD is required}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  tracking-service:
+    build:
+      context: ..
+      dockerfile: services/tracking-service/Dockerfile
+    container_name: routenova-tracking-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      TRACKING_DB_URL: jdbc:postgresql://postgres:5432/tracking_db
+      TRACKING_DB_USER: tracking_svc
+      TRACKING_DB_PASSWORD: ${TRACKING_DB_PASSWORD:?TRACKING_DB_PASSWORD is required}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  notification-service:
+    build:
+      context: ..
+      dockerfile: services/notification-service/Dockerfile
+    container_name: routenova-notification-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NOTIFICATION_DB_URL: jdbc:postgresql://postgres:5432/notification_db
+      NOTIFICATION_DB_USER: notification_svc
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  analytics-module:
+    build:
+      context: ..
+      dockerfile: services/analytics-module/Dockerfile
+    container_name: routenova-analytics-module
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      ANALYTICS_DB_URL: jdbc:postgresql://postgres:5432/analytics_db
+      ANALYTICS_DB_USER: analytics_svc
+      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?ANALYTICS_DB_PASSWORD is required}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+  ai-module:
+    build:
+      context: ..
+      dockerfile: services/ai-module/Dockerfile
+    container_name: routenova-ai-module
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      AI_DB_URL: jdbc:postgresql://postgres:5432/ai_db
+      AI_DB_USER: ai_svc
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?AI_DB_PASSWORD is required}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8091/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - routenova-net
+
+networks:
+  routenova-net:
+    name: routenova-net
+    external: true
