@@ -2,7 +2,8 @@
 
 ## 1. Strategy
 - One PostgreSQL instance initially, separate database per service.
-- Separate credentials per service. No cross-service DB access.
+- Local development uses one shared PostgreSQL user (`routenova`) for all nine databases. Each service connects only to its own database. No cross-service DB access.
+- The shared user is a local development choice. The design stays compatible with dedicated per-service users later (see DATABASE_OWNERSHIP.md).
 - Flyway migrations per service.
 - UTC timestamps (TIMESTAMPTZ).
 - BIGINT IDENTITY for internal PKs. UUID for externally exposed IDs.
@@ -14,7 +15,7 @@ user_db, search_db, operator_db, analytics_db, seat_db, booking_db, payment_db, 
 
 analytics_db is owned by Developer 3 / Admin Analytics. It consumes Kafka events and maintains its own read/reporting models. It does not access other services' databases.
 
-AI storage database is an open decision (see OPEN_DECISION_REGISTER OD-15). Until decided, AI tables may live in tracking_db under an `ai` schema owned by Developer 5. Do not create ai_db yet.
+AI storage database is an open decision (see OPEN_DECISION_REGISTER OD-15). Interim decision: AI storage uses `tracking_db` (`TRACKING_DB_NAME=tracking_db`, no separate AI database). AI tables live in `tracking_db` under an `ai` schema owned by Developer 5 until a separate database is approved.
 
 ## 3. Common columns
 - id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY (internal).

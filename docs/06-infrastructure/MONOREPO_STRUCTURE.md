@@ -15,17 +15,24 @@ route-nova/
     tracking-service/
     notification-service/
     analytics-module/ (owns analytics_db)
-    ai-module/ (owns ai_db)
-  infra/
+    ai-module/ (interim AI storage in tracking_db)
+  database/
+    postgres/data/ (local PostgreSQL data, not committed)
+  docker/
     docker-compose.yml
-    .env.example
+    docker-compose.apps.yml
+    docker-compose.prod.yml
+    init.sh
+  .env (local only, not committed)
+  .env.example
   docs/
+  README.md
 ```
 
 ## Module conventions
 - Each service: src/main/java/com/routenova/<service>/, resources, db/migration.
 - Admin Analytics and AI Recommendations are separate modules, not nested in operator-service or tracking-service. They own their own code and (for analytics) their own database.
-- AI storage database decision (OD-15) resolved: ai-module owns a dedicated ai_db.
+- AI storage database decision (OD-15) is pending. Interim: AI storage uses `tracking_db`.
 - Common lib: DTOs, exceptions, security, event envelopes, Kafka config.
 - Maven parent manages versions.
 

@@ -5,9 +5,11 @@ spring:
   application:
     name: ai-module
   datasource:
-    url: ${AI_DB_URL:jdbc:postgresql://localhost:5432/ai_db}
-    username: ${AI_DB_USER:ai_svc}
-    password: ${AI_DB_PASSWORD:change_me}
+    # Interim (OD-15): AI storage uses tracking_db. There is no separate AI database.
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:${POSTGRES_PORT:5432}/${TRACKING_DB_NAME:tracking_db}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: validate

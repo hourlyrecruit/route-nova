@@ -5,9 +5,10 @@ spring:
   application:
     name: seat-service
   datasource:
-    url: ${SEAT_DB_URL:jdbc:postgresql://localhost:5432/seat_db}
-    username: ${SEAT_DB_USER:seat_svc}
-    password: ${SEAT_DB_PASSWORD:change_me}
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:${POSTGRES_PORT:5432}/${SEAT_DB_NAME:seat_db}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: validate

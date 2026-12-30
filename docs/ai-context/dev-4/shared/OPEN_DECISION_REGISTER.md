@@ -16,4 +16,4 @@
 | OD-12 | Service-to-service auth | OAuth 2.0 Client Credentials or short-lived service JWT | Decided |
 | OD-13 | Access/refresh token lifetimes | 15 min / 7 days | Decided (implemented in User Service) |
 | OD-14 | Analytics DB placement | Separate analytics_db owned by Dev 3 | Decided |
-| OD-15 | AI storage database | Dedicated ai_db owned by ai-module (Dev 5) | Decided |
+| OD-15 | AI storage database | Dedicated ai_db owned by ai-module (Dev 5) | Pending approval (interim: tracking_db) |

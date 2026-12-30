@@ -1,29 +1,22 @@
+name: infra
+
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: routenova-postgres
+    container_name: postgres
     restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=200"]
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-routenova}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
-      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?USER_DB_PASSWORD is required}
-      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:?SEARCH_DB_PASSWORD is required}
-      OPERATOR_DB_PASSWORD: ${OPERATOR_DB_PASSWORD:?OPERATOR_DB_PASSWORD is required}
-      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?ANALYTICS_DB_PASSWORD is required}
-      SEAT_DB_PASSWORD: ${SEAT_DB_PASSWORD:?SEAT_DB_PASSWORD is required}
-      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:?BOOKING_DB_PASSWORD is required}
-      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?PAYMENT_DB_PASSWORD is required}
-      TRACKING_DB_PASSWORD: ${TRACKING_DB_PASSWORD:?TRACKING_DB_PASSWORD is required}
-      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
-      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?AI_DB_PASSWORD is required}
     ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:${POSTGRES_PORT:-5432}"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ../database/postgres/data:/var/lib/postgresql/data
       - ./init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-routenova} -d postgres"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -100,7 +93,6 @@ services:
       - routenova-net
 
 volumes:
-  postgres_data:
   redis_data:
   kafka_data:
   minio_data:

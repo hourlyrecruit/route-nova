@@ -5,9 +5,10 @@ spring:
   application:
     name: operator-service
   datasource:
-    url: ${OPERATOR_DB_URL:jdbc:postgresql://localhost:5432/operator_db}
-    username: ${OPERATOR_DB_USER:operator_svc}
-    password: ${OPERATOR_DB_PASSWORD:change_me}
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:${POSTGRES_PORT:5432}/${OPERATOR_DB_NAME:operator_db}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: validate

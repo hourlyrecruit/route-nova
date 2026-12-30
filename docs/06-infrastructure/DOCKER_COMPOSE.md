@@ -1,23 +1,48 @@
 # Route Nova – Docker Compose
 
-## Services
-- postgres (one container; init script creates 10 databases: 9 core + analytics_db + ai_db)
+Route Nova uses two separate Compose files. Infrastructure and applications do not share one file.
+
+## Files
+- `docker/docker-compose.yml` – shared infrastructure only.
+- `docker/docker-compose.apps.yml` – backend applications only.
+
+## Infrastructure services
+- postgres (one container; init script creates all service databases)
 - redis
-- kafka (KRaft mode, no Zookeeper)
-- minio (S3-compatible storage for files, images, tickets)
-- minio-init (creates the default bucket)
-- user-service, api-gateway, search-service, operator-service, seat-service, booking-service, payment-service, tracking-service, notification-service, analytics-module, ai-module
+- kafka (KRaft mode, no Zookeeper; internal and host listeners)
+- minio (S3-compatible storage)
+
+## Application services
+- api-gateway
+- user-service
+- search-service
+- operator-service
+- seat-service
+- booking-service
+- payment-service
+- tracking-service
+- notification-service
+- analytics-module
+- ai-module
 
 ## Docker images
 - Build image: `maven:3.9-eclipse-temurin-25`
 - Runtime image: `eclipse-temurin:25-jre`
 - Java 25 is mandatory.
 
-## Database init
-`infra/init.sh` creates service users and databases using environment variables. Each service connects only to its own database. No hardcoded passwords.
+## Docker network
+- Name: `routenova-net`.
+- Infra file creates the network.
+- Apps file uses it as an external network.
+- Start infrastructure before applications.
 
-## Networking
-Internal Docker network `routenova-net`. Services use service names as hostnames. Never use `localhost` between containers.
+## Database init
+`docker/init.sh` runs on a new data directory. It creates nine databases owned by the shared PostgreSQL account (`POSTGRES_USER`, default `routenova`). The script is idempotent: an existing database is kept and its owner is set to the shared account. Each service connects only to its own database with the shared credentials. No per-service users are created.
+
+## Kafka listeners
+- Internal: `PLAINTEXT://kafka:9092` for containers.
+- Host: `EXTERNAL://localhost:${KAFKA_HOST_PORT:-9092}`.
+- Containers use `kafka:9092`. Host tools use `localhost:9092`.
 
 ## Health checks
 - PostgreSQL: `pg_isready`
@@ -25,56 +50,70 @@ Internal Docker network `routenova-net`. Services use service names as hostnames
 - Kafka: topic list
 - MinIO: HTTP health
 - Spring Boot services: `/actuator/health`
-- `depends_on` uses `condition: service_healthy`.
+- `depends_on` uses `condition: service_healthy` within the apps file.
 
 ## Volumes
-- `postgres_data`
+- PostgreSQL data directory: `database/postgres/data` (host bind mount, owned by Route Nova only).
 - `redis_data`
 - `kafka_data`
 - `minio_data`
+- Volumes are not removed by normal `down`.
+- Do not share the PostgreSQL directory or volume with RevoCart.
 
 ## Ports (host)
-- gateway 8080
-- user 8081, search 8082, operator 8083, seat 8084, booking 8085, payment 8086, tracking 8087, notification 8088, analytics 8090, ai 8091
-- postgres 5433 (host; avoids local PostgreSQL on 5432), redis 6379, kafka 9092
-- minio API 9000, console 9001
+- Only API Gateway is published by apps: `127.0.0.1:${GATEWAY_HOST_PORT:-8080}`.
+- Internal service ports stay private in the Docker network.
+- Infrastructure host ports: postgres `${POSTGRES_HOST_PORT:-5434}` (container name `postgres`), redis 6379, kafka 9092, minio 9000 and 9001.
 
-## Commands
-Start all:
-```
-docker compose --env-file infra/.env up -d
-```
-
-Start infrastructure only:
-```
-docker compose --env-file infra/.env up -d postgres redis kafka minio
+## Start infrastructure
+```bash
+docker compose --env-file .env \
+  -f docker/docker-compose.yml up -d
 ```
 
-Rebuild one service:
-```
-docker compose --env-file infra/.env build user-service
-docker compose --env-file infra/.env up -d user-service
-```
-
-Logs:
-```
-docker compose --env-file infra/.env logs -f user-service
+## Start backend applications
+```bash
+docker compose --env-file .env \
+  -f docker/docker-compose.apps.yml up -d --build
 ```
 
-Stop:
-```
-docker compose --env-file infra/.env down
-```
-
-Stop and remove volumes:
-```
-docker compose --env-file infra/.env down -v
+## Stop applications (keep volumes)
+```bash
+docker compose --env-file .env -f docker/docker-compose.apps.yml down
 ```
 
-Production override:
-```
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+## Stop infrastructure
+```bash
+docker compose --env-file .env -f docker/docker-compose.yml down
 ```
 
-## RevoCart reference
-The RevoCart Docker configuration was not accessible in this workspace. If you have it, provide the path and we will align naming, health-check, and volume conventions.
+## View containers
+```bash
+docker ps
+```
+
+## View application logs
+```bash
+docker compose --env-file .env -f docker/docker-compose.apps.yml logs -f
+```
+
+## Rebuild one service
+```bash
+docker compose --env-file .env \
+  -f docker/docker-compose.apps.yml build user-service
+docker compose --env-file .env \
+  -f docker/docker-compose.apps.yml up -d user-service
+```
+
+## Troubleshooting
+- Start infrastructure first. Applications need postgres, redis, and kafka.
+- If an app exits on startup, check logs: `docker compose --env-file .env -f docker/docker-compose.apps.yml logs <service>`.
+- Port conflicts: change host ports in `.env`.
+- Flyway auth failure: check DB env vars and that the database exists.
+- Service hostname not found: ensure the container is on `routenova-net`.
+
+## Production differences
+- Use a separate production override file.
+- Bind secrets from a secret manager, not `.env`.
+- Do not publish infrastructure ports to the host.
+- Use external managed databases and message brokers when available.

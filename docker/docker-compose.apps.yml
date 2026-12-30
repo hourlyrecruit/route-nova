@@ -1,4 +1,47 @@
+name: infra
+
 services:
+  wait-for-postgres:
+    image: postgres:16-alpine
+    container_name: routenova-wait-for-postgres
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-routenova}
+    command: ["sh", "-c", "until pg_isready -h postgres -U $$POSTGRES_USER -d postgres; do sleep 2; done"]
+    networks:
+      - routenova-net
+
+  wait-for-redis:
+    image: redis:7-alpine
+    container_name: routenova-wait-for-redis
+    restart: "no"
+    command: ["sh", "-c", "until redis-cli -h redis ping | grep -q PONG; do sleep 2; done"]
+    networks:
+      - routenova-net
+
+  wait-for-kafka:
+    image: apache/kafka:3.7.1
+    container_name: routenova-wait-for-kafka
+    restart: "no"
+    command: ["sh", "-c", "until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1; do sleep 2; done"]
+    networks:
+      - routenova-net
+
+  infra-ready:
+    image: alpine:3.20
+    container_name: routenova-infra-ready
+    restart: "no"
+    depends_on:
+      wait-for-postgres:
+        condition: service_completed_successfully
+      wait-for-redis:
+        condition: service_completed_successfully
+      wait-for-kafka:
+        condition: service_completed_successfully
+    command: ["sh", "-c", "echo Infrastructure is ready"]
+    networks:
+      - routenova-net
+
   user-service:
     build:
       context: ..
@@ -6,14 +49,19 @@ services:
     container_name: routenova-user-service
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      USER_DB_URL: jdbc:postgresql://postgres:5432/user_db
-      USER_DB_USER: user_svc
-      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?USER_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      USER_DB_NAME: ${USER_DB_NAME}
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
       interval: 15s
@@ -30,7 +78,7 @@ services:
     container_name: routenova-api-gateway
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
       USER_SERVICE_HOST: user-service
       USER_SERVICE_PORT: 8081
@@ -58,12 +106,17 @@ services:
     container_name: routenova-search-service
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      SEARCH_DB_URL: jdbc:postgresql://postgres:5432/search_db
-      SEARCH_DB_USER: search_svc
-      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:?SEARCH_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SEARCH_DB_NAME: ${SEARCH_DB_NAME}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
       interval: 15s
@@ -80,12 +133,17 @@ services:
     container_name: routenova-operator-service
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      OPERATOR_DB_URL: jdbc:postgresql://postgres:5432/operator_db
-      OPERATOR_DB_USER: operator_svc
-      OPERATOR_DB_PASSWORD: ${OPERATOR_DB_PASSWORD:?OPERATOR_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      OPERATOR_DB_NAME: ${OPERATOR_DB_NAME}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
       interval: 15s
@@ -102,14 +160,19 @@ services:
     container_name: routenova-seat-service
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      SEAT_DB_URL: jdbc:postgresql://postgres:5432/seat_db
-      SEAT_DB_USER: seat_svc
-      SEAT_DB_PASSWORD: ${SEAT_DB_PASSWORD:?SEAT_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SEAT_DB_NAME: ${SEAT_DB_NAME}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
       interval: 15s
@@ -126,12 +189,17 @@ services:
     container_name: routenova-booking-service
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      BOOKING_DB_URL: jdbc:postgresql://postgres:5432/booking_db
-      BOOKING_DB_USER: booking_svc
-      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:?BOOKING_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      BOOKING_DB_NAME: ${BOOKING_DB_NAME}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
       interval: 15s
@@ -148,12 +216,17 @@ services:
     container_name: routenova-payment-service
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      PAYMENT_DB_URL: jdbc:postgresql://postgres:5432/payment_db
-      PAYMENT_DB_USER: payment_svc
-      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?PAYMENT_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PAYMENT_DB_NAME: ${PAYMENT_DB_NAME}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
       interval: 15s
@@ -170,12 +243,17 @@ services:
     container_name: routenova-tracking-service
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      TRACKING_DB_URL: jdbc:postgresql://postgres:5432/tracking_db
-      TRACKING_DB_USER: tracking_svc
-      TRACKING_DB_PASSWORD: ${TRACKING_DB_PASSWORD:?TRACKING_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TRACKING_DB_NAME: ${TRACKING_DB_NAME}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
       interval: 15s
@@ -192,12 +270,17 @@ services:
     container_name: routenova-notification-service
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      NOTIFICATION_DB_URL: jdbc:postgresql://postgres:5432/notification_db
-      NOTIFICATION_DB_USER: notification_svc
-      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      NOTIFICATION_DB_NAME: ${NOTIFICATION_DB_NAME}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8088/actuator/health"]
       interval: 15s
@@ -214,12 +297,17 @@ services:
     container_name: routenova-analytics-module
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      ANALYTICS_DB_URL: jdbc:postgresql://postgres:5432/analytics_db
-      ANALYTICS_DB_USER: analytics_svc
-      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?ANALYTICS_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ANALYTICS_DB_NAME: ${ANALYTICS_DB_NAME}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8090/actuator/health"]
       interval: 15s
@@ -236,12 +324,17 @@ services:
     container_name: routenova-ai-module
     restart: unless-stopped
     env_file:
-      - .env
+      - ../.env
     environment:
-      AI_DB_URL: jdbc:postgresql://postgres:5432/ai_db
-      AI_DB_USER: ai_svc
-      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?AI_DB_PASSWORD is required}
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TRACKING_DB_NAME: ${TRACKING_DB_NAME}
       JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    depends_on:
+      infra-ready:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8091/actuator/health"]
       interval: 15s

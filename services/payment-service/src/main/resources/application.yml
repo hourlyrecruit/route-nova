@@ -5,9 +5,10 @@ spring:
   application:
     name: payment-service
   datasource:
-    url: ${PAYMENT_DB_URL:jdbc:postgresql://localhost:5432/payment_db}
-    username: ${PAYMENT_DB_USER:payment_svc}
-    password: ${PAYMENT_DB_PASSWORD:change_me}
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:${POSTGRES_PORT:5432}/${PAYMENT_DB_NAME:payment_db}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: validate

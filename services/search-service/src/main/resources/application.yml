@@ -5,9 +5,10 @@ spring:
   application:
     name: search-service
   datasource:
-    url: ${SEARCH_DB_URL:jdbc:postgresql://localhost:5432/search_db}
-    username: ${SEARCH_DB_USER:search_svc}
-    password: ${SEARCH_DB_PASSWORD:change_me}
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:${POSTGRES_PORT:5432}/${SEARCH_DB_NAME:search_db}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: validate
