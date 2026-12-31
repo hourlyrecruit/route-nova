@@ -14,7 +14,8 @@ route-nova/
 │   ├── docker-compose.yml      # PostgreSQL, Redis, Kafka, MinIO, network
 │   ├── docker-compose.apps.yml # Backend microservices
 │   ├── docker-compose.prod.yml # Production override
-│   └── init.sh                 # Creates the nine service databases
+│   ├── DOCKER_COMMANDS_GUIDE.md # Docker command reference
+│   └── init.sh                 # Creates the ten service databases
 ├── services/
 │   ├── api-gateway/
 │   ├── user-service/
@@ -29,7 +30,18 @@ route-nova/
 │   └── ai-module/
 ├── database/postgres/data/     # Local PostgreSQL data (not committed)
 └── docs/
-    └── DOCKER_COMMANDS_GUIDE.md
+    ├── README.md               # Documentation index
+    ├── 00-project-overview.md
+    ├── 01-architecture.md
+    ├── 02-database.md
+    ├── 03-api-contracts.md
+    ├── 04-event-contracts.md
+    ├── 05-developer-modules.md
+    ├── 06-infrastructure.md
+    ├── 07-testing.md
+    ├── 08-project-management.md
+    ├── 09-final-review.md
+    └── ai-context/             # One context file per developer
 ```
 
 Each service keeps its own `Dockerfile` inside its service folder.
@@ -105,12 +117,10 @@ Do not delete `database/postgres/data`.
 Inside Docker, services use `postgres:5432`, `redis:6379` and `kafka:9092`.
 Services share one PostgreSQL account and own one database each:
 `user_db`, `search_db`, `operator_db`, `seat_db`, `booking_db`, `payment_db`,
-`tracking_db`, `notification_db`, `analytics_db`. AI storage is interim in `tracking_db`.
+`tracking_db`, `notification_db`, `analytics_db`, `ai_db`. AI storage is approved in `ai_db` (OD-15).
 
 ## Documentation
 
-- [Docker Commands Guide](docs/DOCKER_COMMANDS_GUIDE.md)
-- [Docker Compose](docs/06-infrastructure/DOCKER_COMPOSE.md)
-- [Local Development Setup](docs/06-infrastructure/LOCAL_DEVELOPMENT_SETUP.md)
-- [Environment Configuration](docs/06-infrastructure/ENVIRONMENT_CONFIGURATION.md)
+- [Docker Commands Guide](docker/DOCKER_COMMANDS_GUIDE.md)
+- [Infrastructure](docs/06-infrastructure.md) - monorepo structure, Docker Compose, environment configuration, local development setup
 - [Documentation Index](docs/README.md)

@@ -19,6 +19,8 @@ import com.routenova.userservice.repository.OtpVerificationRepository;
 import com.routenova.userservice.repository.RefreshTokenRepository;
 import com.routenova.userservice.repository.UserRepository;
 import com.routenova.userservice.security.JwtService;
+import com.routenova.common.exception.BusinessException;
+import com.routenova.common.exception.ErrorCode;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.slf4j.Logger;
@@ -64,10 +66,10 @@ public class AuthService {
     @Transactional
     public RegisterResponse register(RegisterRequest req) {
         if (userRepository.existsByEmail(req.email())) {
-            throw new IllegalArgumentException("DUPLICATE_RESOURCE: email already registered");
+            throw new BusinessException(ErrorCode.DUPLICATE_RESOURCE, "email already registered");
         }
         if (req.mobile() != null && userRepository.existsByMobile(req.mobile())) {
-            throw new IllegalArgumentException("DUPLICATE_RESOURCE: mobile already registered");
+            throw new BusinessException(ErrorCode.DUPLICATE_RESOURCE, "mobile already registered");
         }
         User user = new User();
         user.setEmail(req.email());
@@ -75,7 +77,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         try {
             user.setRole(UserRole.valueOf(req.role().toUpperCase()));
-        } catch (IllegalArgumentException e) {
+        } catch (BusinessException e) {
             user.setRole(UserRole.PASSENGER);
         }
         user.setStatus(UserStatus.PENDING);
@@ -101,14 +103,14 @@ public class AuthService {
     @Transactional
     public AuthTokensResponse verifyOtp(VerifyOtpRequest req) {
         User user = userRepository.findByPublicId(UUID.fromString(req.userId()))
-                .orElseThrow(() -> new IllegalArgumentException("RESOURCE_NOT_FOUND"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "resource not found"));
         OtpVerification v = otpRepository.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(user.getId(), req.purpose())
-                .orElseThrow(() -> new IllegalArgumentException("OTP_INVALID"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.OTP_INVALID, "otp invalid"));
         if (v.getExpiresAt().isBefore(OffsetDateTime.now())) {
-            throw new IllegalArgumentException("OTP_EXPIRED");
+            throw new BusinessException(ErrorCode.OTP_EXPIRED, "otp expired");
         }
         if (!passwordEncoder.matches(req.otp(), v.getOtpHash())) {
-            throw new IllegalArgumentException("OTP_INVALID");
+            throw new BusinessException(ErrorCode.OTP_INVALID, "otp invalid");
         }
         v.setConsumedAt(OffsetDateTime.now());
         otpRepository.save(v);
@@ -121,12 +123,12 @@ public class AuthService {
     public AuthTokensResponse login(LoginRequest req) {
         User user = userRepository.findByEmail(req.emailOrMobile())
                 .or(() -> userRepository.findByMobile(req.emailOrMobile()))
-                .orElseThrow(() -> new IllegalArgumentException("AUTH_INVALID_CREDENTIALS"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_INVALID_CREDENTIALS, "invalid credentials"));
         if (user.getPasswordHash() == null || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
-            throw new IllegalArgumentException("AUTH_INVALID_CREDENTIALS");
+            throw new BusinessException(ErrorCode.AUTH_INVALID_CREDENTIALS, "invalid credentials");
         }
         if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new IllegalArgumentException("AUTH_FORBIDDEN");
+            throw new BusinessException(ErrorCode.AUTH_FORBIDDEN, "forbidden");
         }
         return issueTokens(user);
     }
@@ -135,9 +137,9 @@ public class AuthService {
     public AuthTokensResponse refresh(RefreshRequest req) {
         String hash = sha256(req.refreshToken());
         RefreshToken rt = refreshTokenRepository.findByTokenHash(hash)
-                .orElseThrow(() -> new IllegalArgumentException("AUTH_TOKEN_EXPIRED"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_TOKEN_EXPIRED, "token expired"));
         if (rt.getRevokedAt() != null || rt.getExpiresAt().isBefore(OffsetDateTime.now())) {
-            throw new IllegalArgumentException("AUTH_TOKEN_EXPIRED");
+            throw new BusinessException(ErrorCode.AUTH_TOKEN_EXPIRED, "token expired");
         }
         rt.setRevokedAt(OffsetDateTime.now());
         refreshTokenRepository.save(rt);
@@ -190,13 +192,13 @@ public class AuthService {
     public void resetPassword(ResetPasswordRequest req) {
         String decoded = new String(Base64.getUrlDecoder().decode(req.token()), StandardCharsets.UTF_8);
         String[] parts = decoded.split(":", 2);
-        if (parts.length != 2) throw new IllegalArgumentException("VALIDATION_ERROR");
+        if (parts.length != 2) throw new BusinessException(ErrorCode.VALIDATION_ERROR, "invalid token format");
         User user = userRepository.findByPublicId(UUID.fromString(parts[0]))
-                .orElseThrow(() -> new IllegalArgumentException("RESOURCE_NOT_FOUND"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "resource not found"));
         OtpVerification v = otpRepository.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(user.getId(), "PASSWORD_RESET")
-                .orElseThrow(() -> new IllegalArgumentException("OTP_INVALID"));
-        if (v.getExpiresAt().isBefore(OffsetDateTime.now())) throw new IllegalArgumentException("OTP_EXPIRED");
-        if (!passwordEncoder.matches(parts[1], v.getOtpHash())) throw new IllegalArgumentException("OTP_INVALID");
+                .orElseThrow(() -> new BusinessException(ErrorCode.OTP_INVALID, "otp invalid"));
+        if (v.getExpiresAt().isBefore(OffsetDateTime.now())) throw new BusinessException(ErrorCode.OTP_EXPIRED, "otp expired");
+        if (!passwordEncoder.matches(parts[1], v.getOtpHash())) throw new BusinessException(ErrorCode.OTP_INVALID, "otp invalid");
         v.setConsumedAt(OffsetDateTime.now());
         otpRepository.save(v);
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
@@ -211,10 +213,10 @@ public class AuthService {
         Map<String, Object> info = client.get()
                 .uri("https://oauth2.googleapis.com/tokeninfo?id_token={t}", req.idToken())
                 .retrieve()
-                .onStatus(HttpStatusCode::isError, (r, ex) -> { throw new IllegalArgumentException("AUTH_INVALID_CREDENTIALS"); })
+                .onStatus(HttpStatusCode::isError, (r, ex) -> { throw new BusinessException(ErrorCode.AUTH_INVALID_CREDENTIALS, "invalid credentials"); })
                 .body(new ParameterizedTypeReference<Map<String, Object>>() {});
         if (info == null || info.get("sub") == null || info.get("email") == null) {
-            throw new IllegalArgumentException("AUTH_INVALID_CREDENTIALS");
+            throw new BusinessException(ErrorCode.AUTH_INVALID_CREDENTIALS, "invalid credentials");
         }
         String sub = info.get("sub").toString();
         String email = info.get("email").toString();

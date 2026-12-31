@@ -13,8 +13,8 @@ create_db() {
   fi
 }
 
-# One shared PostgreSQL account owns all nine service databases.
-for db in user_db search_db operator_db seat_db booking_db payment_db tracking_db notification_db analytics_db; do
+# One shared PostgreSQL account owns all ten service databases.
+for db in user_db search_db operator_db seat_db booking_db payment_db tracking_db notification_db analytics_db ai_db; do
   create_db "$db"
 done
 

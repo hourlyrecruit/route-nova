@@ -1,6 +1,6 @@
 # Workload Balance Note
 
-## Current assignment (from docs/08-project-management/AI_ASSISTED_DEVELOPMENT_GUIDE.md)
+## Current assignment (from docs/08-project-management.md, AI Assisted Development Guide)
 
 | Developer | Modules | Count |
 |---|---|---|
@@ -27,6 +27,6 @@ This moves Admin Analytics from Developer 2 to Developer 3. Developer 5 keeps th
 ## Decision
 Approved. Admin Analytics moved from Developer 2 to Developer 3.
 
-- `AI_ASSISTED_DEVELOPMENT_GUIDE.md` updated.
-- `MODULE_09_ADMIN_ANALYTICS.md` moved to `DEVELOPER_3/` and `dev-3/`.
-- `CODING_AGENT_PROMPT.md` files updated for both developers.
+- `docs/08-project-management.md` updated.
+- Module 09 Admin Analytics moved to Developer 3 in `docs/05-developer-modules.md` and `dev-3.md`.
+- Coding Agent Prompt sections updated for both developers.

@@ -1,6 +1,7 @@
 package com.routenova.userservice.web;
 
 import com.routenova.common.ApiError;
+import com.routenova.common.exception.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,15 @@ import java.time.Instant;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ApiError> handleBusiness(BusinessException ex, HttpServletRequest req) {
+        HttpStatus status = HttpStatus.resolve(ex.getStatus());
+        if (status == null) status = HttpStatus.BAD_REQUEST;
+        return ResponseEntity.status(status).body(new ApiError(
+                Instant.now(), status.value(), status.getReasonPhrase(), ex.getCode(), ex.getMessage(),
+                req.getRequestURI(), req.getHeader("X-Correlation-Id")));
+    }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiError> handleIllegal(IllegalArgumentException ex, HttpServletRequest req) {
